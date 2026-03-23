@@ -334,6 +334,7 @@ class MDnsVmServiceDiscovery {
         final List<SrvResourceRecord> srvRecords = await client
             .lookup<SrvResourceRecord>(ResourceRecordQuery.service(domainName))
             .toList();
+
         if (srvRecords.isEmpty) {
           continue;
         }
@@ -353,7 +354,7 @@ class MDnsVmServiceDiscovery {
         }
 
         // If deviceName is set, only use records that match it
-        if (deviceName != null && !deviceNameMatchesTargetName(deviceName, srvRecord.target)) {
+        if (applicationId == null && deviceName != null && !deviceNameMatchesTargetName(deviceName, srvRecord.target)) {
           continue;
         }
 
@@ -430,7 +431,18 @@ class MDnsVmServiceDiscovery {
       '',
     );
     final String cleanedTargetName = targetName.toLowerCase().replaceAll(cleanedNameRegex, '');
-    return cleanedDeviceName == cleanedTargetName;
+    if(cleanedDeviceName == cleanedTargetName) {
+      return true;
+    }
+    // macOS may append a numeric suffix to mDNS hostnames to resolve network name
+    // conflicts (e.g. a device named 'My iPhone' may advertise as
+    // 'My-iPhone-2.local'). If the device name itself does not end with digits,
+    // retry after stripping any trailing digits from the target hostname.
+    if(!RegExp(r'\d$').hasMatch(cleanedDeviceName)) {
+      final String targetWithoutSuffix = cleanedTargetName.replaceAll(RegExp(r'\d+$'), '');
+      return cleanedDeviceName == targetWithoutSuffix;
+    }
+    return false;
   }
 
   String _getAuthCode(String txtRecord) {

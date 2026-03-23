@@ -929,7 +929,7 @@ void main() {
     });
 
     group('deviceNameMatchesTargetName', () {
-      testWithoutContext('compares case insensitive and without spaces, hyphens, .local', () {
+      testWithoutContext('includes numbers in comparison', () {
         final portDiscovery = MDnsVmServiceDiscovery(
           mdnsClient: FakeMDnsClient(<PtrResourceRecord>[], <String, List<SrvResourceRecord>>{}),
           logger: BufferLogger.test(),
@@ -937,15 +937,20 @@ void main() {
         );
 
         expect(portDiscovery.deviceNameMatchesTargetName('My phone', 'My-Phone.local'), isTrue);
+        expect(portDiscovery.deviceNameMatchesTargetName('My phone 2', 'My-Phone.local'), isFalse);
+        expect(portDiscovery.deviceNameMatchesTargetName('My phone 2', 'My-Phone-2.local'), isTrue);
       });
-
-      testWithoutContext('includes numbers in comparison', () {
+      testWithoutContext('ignores macOS numeric hostname suffix when device name has no trailing digits', () {
         final portDiscovery = MDnsVmServiceDiscovery(
           mdnsClient: FakeMDnsClient(<PtrResourceRecord>[], <String, List<SrvResourceRecord>>{}),
           logger: BufferLogger.test(),
           analytics: const NoOpAnalytics(),
         );
-        expect(portDiscovery.deviceNameMatchesTargetName('My phone', 'My-Phone-2.local'), isFalse);
+
+        expect(portDiscovery.deviceNameMatchesTargetName('My iPhone', 'My-iPhone-2.local'), isTrue);
+        expect(portDiscovery.deviceNameMatchesTargetName('My iPhone', 'My-iPhone-3.local'), isTrue);
+
+        expect(portDiscovery.deviceNameMatchesTargetName('My iPhone 2', 'My-iPhone.local'), isFalse);
       });
     });
 
